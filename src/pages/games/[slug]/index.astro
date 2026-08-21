@@ -1,0 +1,16 @@
+---
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import GameCanvas from '@/components/game/GameCanvas.svelte';
+import { games, type GameMeta } from '@/games/registry';
+export function getStaticPaths() { return games.map((game) => ({ params: { slug: game.id }, props: { game } })); }
+interface Props { game: GameMeta }
+const { game } = Astro.props;
+const title = `${game.title} — TB–ARCADE`;
+---
+<BaseLayout title={title} description={game.description} accent={game.accent}>
+  <div class="shell game-page">
+    <GameCanvas game={game} client:load />
+    <details class="help"><summary>HOW TO PLAY</summary><p>{game.mechanic} {game.description}</p><p>Keyboard: arrow keys or Space where appropriate. The game pauses when the page is hidden.</p></details>
+  </div>
+</BaseLayout>
+<style>.game-page{padding-top:12px}.help{width:min(100%,480px);margin:14px auto 0;border-top:1px solid var(--line);color:var(--muted)}.help summary{padding:15px 2px;cursor:pointer;font:700 .56rem var(--mono);letter-spacing:.13em}.help p{font-size:.76rem;line-height:1.55;margin:0 0 10px}</style>

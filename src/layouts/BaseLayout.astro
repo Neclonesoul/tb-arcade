@@ -1,0 +1,48 @@
+---
+import '@/styles/global.css';
+import { SITE } from '@/config';
+interface Props { title?: string; description?: string; accent?: string }
+const { title = SITE.title, description = SITE.description, accent = '#7df9d0' } = Astro.props;
+const canonical = new URL(Astro.url.pathname, SITE.url);
+const ogImage = new URL('/og/tb-arcade-og.png', SITE.url);
+---
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+    <meta name="theme-color" content={accent} />
+    <meta name="color-scheme" content="dark" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <title>{title}</title>
+    <meta name="description" content={description} />
+    <link rel="canonical" href={canonical} />
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="icon" href="/icons/favicon-32.png" sizes="32x32" />
+    <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content={SITE.name} />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    <meta property="og:url" content={canonical} />
+    <meta property="og:image" content={ogImage} />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content={title} />
+    <meta name="twitter:description" content={description} />
+    <meta name="twitter:image" content={ogImage} />
+    <script is:inline>if('serviceWorker'in navigator){addEventListener('load',()=>navigator.serviceWorker.register('/sw.js').catch(()=>{}),{once:true})}</script>
+  </head>
+  <body>
+    <header class="site-header shell">
+      <a class="brand" href="/" aria-label="TB–ARCADE home"><span class="brand-mark"><span>TB</span></span><span class="brand-name">TB–ARCADE</span></a>
+      <nav class="site-nav" aria-label="Primary"><a href="/">GAMES</a><a href="/about/">ABOUT</a></nav>
+    </header>
+    <main><slot /></main>
+    <footer class="site-footer shell"><span><i class="status-dot"></i>OFFLINE READY</span><span>TB–GAME–001 / V{SITE.version}</span></footer>
+  </body>
+</html>

@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://games.tysonbarnes.co.uk/sitemap.xml

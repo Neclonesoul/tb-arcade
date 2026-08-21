@@ -1,0 +1,17 @@
+{
+  "name": "TB–ARCADE — Six Microgames",
+  "short_name": "TB–ARCADE",
+  "description": "Six fast browser games designed for mobile. No account, no ads, offline ready.",
+  "id": "/", "start_url": "/", "scope": "/", "display": "standalone", "orientation": "portrait-primary",
+  "background_color": "#080b0d", "theme_color": "#7df9d0", "categories": ["games", "entertainment"],
+  "icons": [
+    { "src": "/icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "shortcuts": [
+    { "name": "VOID DROP", "url": "/games/void-drop/" },
+    { "name": "LANE/90", "url": "/games/lane-90/" },
+    { "name": "ORBIT", "url": "/games/orbit/" }
+  ]
+}

@@ -1,0 +1,32 @@
+{
+  "name": "tb-arcade",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Six tiny browser games for dead time.",
+  "type": "module",
+  "engines": { "node": ">=20.11.0" },
+  "scripts": {
+    "dev": "ASTRO_TELEMETRY_DISABLED=1 astro dev",
+    "build": "ASTRO_TELEMETRY_DISABLED=1 astro build && node scripts/generate-sw.mjs",
+    "preview": "ASTRO_TELEMETRY_DISABLED=1 astro preview",
+    "check": "ASTRO_TELEMETRY_DISABLED=1 astro check",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "audit": "node scripts/audit-build.mjs",
+    "qa": "npm run check && npm test && npm run build && npm run audit",
+    "deploy": "npm run build && wrangler deploy"
+  },
+  "dependencies": {
+    "@astrojs/svelte": "^7.1.0",
+    "astro": "^5.13.5",
+    "svelte": "^5.38.7"
+  },
+  "devDependencies": {
+    "@astrojs/check": "^0.9.4",
+    "@types/node": "^22.18.0",
+    "svelte-check": "^4.3.1",
+    "typescript": "^5.9.2",
+    "vitest": "^3.2.4",
+    "wrangler": "^4.32.0"
+  }
+}
