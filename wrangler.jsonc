@@ -10,8 +10,10 @@
     "not_found_handling": "404-page"
   },
   "d1_databases": [{
-    "binding": "DB",
-    "database_name": "tb-arcade",
-    "migrations_dir": "./migrations"
-  }]
+"binding": "DB",
+"database_name": "tb-arcade",
+"database_id": "b5df7333-f785-4b7e-be5d-3c1327a5fdec",
+"preview_database_id": "29ef4fce-2fd2-4221-8506-9ec316d118a8",
+"migrations_dir": "./migrations"
+}]
 }
