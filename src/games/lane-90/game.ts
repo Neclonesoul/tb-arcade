@@ -23,19 +23,20 @@ class Lane90 implements GameLogic {
   }
   update(dt: number): void {
     if (!this.alive) return;
-    const d = difficulty01(this.distance, 48); const speed = 158 + d * 158;
+    const d = difficulty01(this.distance, 48); const speed = (158 + d * 158) * (this.host.mode === 'time-trial' ? 1.08 : 1);
     this.distance += speed * dt / 32; this.roadOffset = (this.roadOffset + speed * dt) % 56;
     this.x = lerp(this.x, this.laneX(this.lane), 1 - Math.pow(.0005, dt));
     const car: Rect = { x: this.x - 17, y: this.host.height - 132, w: 34, h: 58 };
     for (const hazard of this.hazards) {
       hazard.y += speed * dt;
       const rect: Rect = { x: this.laneX(hazard.lane) - hazard.w / 2, y: hazard.y, w: hazard.w, h: hazard.h };
-      if (aabb(car, rect)) { this.alive = false; this.host.end(this.distance, 'ROAD CLOSED'); return; }
+      if (aabb(car, rect)) { this.alive = false; this.host.end(this.host.mode === 'time-trial' ? 0 : this.distance, 'ROAD CLOSED'); return; }
     }
     this.hazards = this.hazards.filter((hazard) => hazard.y < this.host.height + 100);
     const highest = Math.min(...this.hazards.map((hazard) => hazard.y), 0);
     if (highest > -220 || this.hazards.length < 4) this.spawnRow(Math.min(-90, highest - 145));
-    this.host.setScore(this.distance);
+    if (this.host.mode === 'time-trial' && this.distance >= 120) { this.alive = false; const score = Math.max(1, Math.floor(1_000_000 - this.host.elapsed * 10_000)); this.host.end(score, 'TIME TRIAL COMPLETE', 'success'); return; }
+    this.host.setScore(this.host.mode === 'time-trial' ? Math.max(0, Math.floor(this.distance / 120 * 100_000)) : this.distance);
   }
   private move(delta: number): void { const next = Math.max(0, Math.min(2, this.lane + delta)); if (next !== this.lane) { this.lane = next; this.host.feedback('tap'); } }
   render(ctx: CanvasRenderingContext2D): void {
@@ -50,7 +51,7 @@ class Lane90 implements GameLogic {
       if (hazard.type !== 'HOLE') { ctx.fillStyle = 'rgba(8,11,13,.65)'; ctx.fillRect(x - hazard.w * .3, hazard.y + 8, hazard.w * .6, 10); }
     }
     const cy = this.host.height - 132; ctx.fillStyle = '#f2f5f4'; ctx.beginPath(); ctx.roundRect(this.x - 17, cy, 34, 58, 6); ctx.fill(); ctx.fillStyle = '#151b1d'; ctx.fillRect(this.x - 11, cy + 8, 22, 14); ctx.fillStyle = '#ff876f'; ctx.fillRect(this.x - 13, cy + 47, 6, 4); ctx.fillRect(this.x + 7, cy + 47, 6, 4);
-    label(ctx, `NORTH / ${Math.floor(this.distance)}KM`, 34, 26);
+    label(ctx, this.host.mode === 'time-trial' ? `TRIAL ${Math.min(120, Math.floor(this.distance))}/120KM / ${this.host.elapsed.toFixed(1)}S` : `NORTH / ${Math.floor(this.distance)}KM`, 34, 26);
   }
   pointer(point: Point, pressed: boolean): void { if (pressed) this.move(point.x < this.host.width / 2 ? -1 : 1); }
   key(code: string, pressed: boolean): void { if (!pressed) return; if (code === 'ArrowLeft' || code === 'KeyA') this.move(-1); if (code === 'ArrowRight' || code === 'KeyD') this.move(1); }

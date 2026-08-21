@@ -2,29 +2,29 @@
 
 ## Cloudflare Git deployment
 
-1. Push the repository to GitHub.
-2. In Cloudflare Workers & Pages, import the GitHub repository.
-3. Set the production branch to `main`.
-4. Set build command to `npm ci && npm run build`.
-5. Set build output directory to `dist`.
-6. Do not add required environment variables; V1 has none.
-7. After the first successful deployment, attach `games.tysonbarnes.co.uk` as a custom domain in the Cloudflare project.
+1. Create D1 database `tb-arcade` and apply `migrations/`.
+2. Import the GitHub repository in Cloudflare Workers & Pages; production branch is `main`.
+3. Use build command `npm ci && npm run qa`.
+4. Do not add another framework build step or change the asset directory from `./dist`.
+5. Bind D1 as `DB` if the Git integration does not import the Wrangler binding automatically.
+6. Attach `games.tysonbarnes.co.uk` as the custom domain. The parent zone is already Cloudflare-managed.
 
-Because the parent zone is already on Cloudflare, the custom-domain workflow creates the required record. Do not create a separate subdomain at the former hosting provider.
+`wrangler.jsonc` supplies `main`, D1 migrations and an `ASSETS` binding for the completed static output. Worker-first routing is limited to `/api/*` and `/challenge/*`; static game requests do not execute backend logic.
 
-## Wrangler deployment
+## Direct deployment
 
-From a platform supported by Wrangler:
+On a Wrangler-supported Node environment:
 
 ```sh
 npm ci
 npm run qa
 npx wrangler login
+npm run db:migrate:remote
 npm run deploy
 ```
 
-`wrangler.jsonc` contains only the Worker name, compatibility date and `assets.directory: "./dist"`. It points at the already-built files and does not ask Cloudflare to detect or rebuild Astro.
+Termux remains the editing/test/build environment. If Android ARM64 cannot run Wrangler’s native `workerd`, push to GitHub and let Cloudflare run the same build.
 
-## Production verification
+## Verification
 
-Check `/`, all six `/games/.../` routes, `/manifest.webmanifest`, `/sw.js`, `/sitemap.xml`, `/robots.txt`, `/404.html` and the social image. Confirm canonical and Open Graph URLs use `https://games.tysonbarnes.co.uk` and that no `workers.dev` URL remains.
+Check `/`, six game routes, daily dated rewrite, `/weekly/`, `/player/`, `/manifest.webmanifest`, `/sw.js`, `/api/v1/status` and a full create-player → challenge → score → leaderboard workflow. Confirm canonical URLs use `https://games.tysonbarnes.co.uk` and no `workers.dev`, localhost or CDN reference exists in `dist`.

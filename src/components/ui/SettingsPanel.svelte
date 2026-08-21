@@ -1,6 +1,7 @@
 <script lang="ts">
   import { onMount } from 'svelte';
   import { browserStore, type ArcadeSettings } from '@/lib/storage/store';
+  import { SITE } from '@/config';
   let open = $state(false); let confirming = $state(false);
   let settings: ArcadeSettings = $state({ sound: true, haptics: true, reducedEffects: false, installDismissed: false });
   const store = browserStore();
@@ -13,7 +14,7 @@
 {#if open}
   <div class="scrim" role="presentation" on:click={(event) => { if (event.currentTarget === event.target) open = false; }}>
     <section class="panel" role="dialog" aria-modal="true" aria-labelledby="settings-title">
-      <div class="panel-head"><div><p>TB–SYS / V1.0.0</p><h2 id="settings-title">SETTINGS</h2></div><button class="close" on:click={() => open = false} aria-label="Close settings">×</button></div>
+      <div class="panel-head"><div><p>TB–SYS / V{SITE.version}</p><h2 id="settings-title">SETTINGS</h2></div><button class="close" on:click={() => open = false} aria-label="Close settings">×</button></div>
       <div class="setting"><div><strong>SOUND</strong><small>Synthesised game feedback</small></div><button class:active={settings.sound} on:click={() => change({ sound: !settings.sound })}>{settings.sound ? 'ON' : 'OFF'}</button></div>
       <div class="setting"><div><strong>HAPTICS</strong><small>Supported devices only</small></div><button class:active={settings.haptics} on:click={() => change({ haptics: !settings.haptics })}>{settings.haptics ? 'ON' : 'OFF'}</button></div>
       <div class="setting"><div><strong>REDUCED EFFECTS</strong><small>Quieter particles and motion</small></div><button class:active={settings.reducedEffects} on:click={() => change({ reducedEffects: !settings.reducedEffects })}>{settings.reducedEffects ? 'ON' : 'OFF'}</button></div>
@@ -21,7 +22,7 @@
         {#if confirming}<p>DELETE ALL LOCAL BEST SCORES?</p><div><button on:click={reset}>CONFIRM RESET</button><button on:click={() => confirming = false}>CANCEL</button></div>
         {:else}<button class="reset" on:click={() => confirming = true}>RESET SCORES</button>{/if}
       </div>
-      <p class="privacy">Scores and settings stay on this device.</p>
+      <p class="privacy">Personal state stays on this device. Ranked scores sync only when you play a connected challenge.</p>
     </section>
   </div>
 {/if}

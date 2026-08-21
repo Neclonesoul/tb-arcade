@@ -19,7 +19,7 @@ class VoidDrop implements GameLogic {
     for (let i = 0; i < 6; i += 1) this.spawn(this.host.height * 0.55 + i * 135);
   }
   private spawn(y = this.host.height + 80): void {
-    const gapW = safeGap(this.host.width, this.score);
+    const gapW = safeGap(this.host.width, this.score) * (this.host.mode === 'daily-descent' ? .92 : 1);
     const prior = this.gates.at(-1)?.gapX ?? (this.host.width - gapW) / 2;
     const maxShift = 105;
     const gapX = clamp(prior + this.random.range(-maxShift, maxShift), 18, this.host.width - gapW - 18);
@@ -28,12 +28,13 @@ class VoidDrop implements GameLogic {
   update(dt: number): void {
     if (!this.alive) return;
     const d = difficulty01(this.score, 150);
-    const speed = 122 + d * 132;
+    const speed = (122 + d * 132) * (this.host.mode === 'daily-descent' ? 1.15 : 1);
     this.vx += this.direction * 440 * dt;
     this.vx *= Math.pow(0.065, dt);
     this.vx = clamp(this.vx, -175, 175);
     this.x = clamp(this.x + this.vx * dt, 14, this.host.width - 14);
     this.score += speed * dt * 0.12;
+    if (this.host.mode === 'daily-descent' && this.host.elapsed >= 60) { this.alive = false; this.host.end(this.score, 'DESCENT COMPLETE', 'success'); return; }
     const player: Rect = { x: this.x - 8, y: this.host.height * 0.29 - 8, w: 16, h: 16 };
     for (const gate of this.gates) {
       gate.y -= speed * dt;
@@ -58,7 +59,7 @@ class VoidDrop implements GameLogic {
     }
     const y = this.host.height * 0.29;
     ctx.save(); ctx.translate(this.x, y); ctx.rotate(Math.PI / 4); ctx.fillStyle = '#effff9'; ctx.shadowColor = '#7df9d0'; ctx.shadowBlur = 12; ctx.fillRect(-7, -7, 14, 14); ctx.restore();
-    label(ctx, `DEPTH ${Math.floor(this.score)}M`, 18, 26);
+    label(ctx, this.host.mode === 'daily-descent' ? `DEPTH ${Math.floor(this.score)}M / ${Math.max(0, Math.ceil(60 - this.host.elapsed))}S` : `DEPTH ${Math.floor(this.score)}M`, 18, 26);
   }
   pointer(point: Point, pressed: boolean): void { this.direction = pressed ? (point.x < this.host.width / 2 ? -1 : 1) : 0; }
   key(code: string, pressed: boolean): void { if (code === 'ArrowLeft' || code === 'KeyA') this.direction = pressed ? -1 : 0; if (code === 'ArrowRight' || code === 'KeyD') this.direction = pressed ? 1 : 0; }

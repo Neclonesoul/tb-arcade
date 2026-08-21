@@ -2,5 +2,16 @@
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "tb-arcade",
   "compatibility_date": "2026-08-21",
-  "assets": { "directory": "./dist" }
+  "main": "./worker/index.ts",
+  "assets": {
+    "directory": "./dist",
+    "binding": "ASSETS",
+    "run_worker_first": ["/api/*", "/challenge/*"],
+    "not_found_handling": "404-page"
+  },
+  "d1_databases": [{
+    "binding": "DB",
+    "database_name": "tb-arcade",
+    "migrations_dir": "./migrations"
+  }]
 }

@@ -10,9 +10,9 @@ const names = ['TEMP', 'PRESS', 'FLOW', 'VIB', 'POWER'] as const;
 class Reactor implements GameLogic {
   readonly id = 'reactor' as const;
   readonly instruction = 'Tap inside the safe zone.';
-  private readonly random: SeededRandom; private gauges: Gauge[] = []; private score = 0; private hits = 0; private alive = false;
+  private readonly random: SeededRandom; private gauges: Gauge[] = []; private score = 0; private hits = 0; private alive = false; private health = 100;
   constructor(private readonly host: GameHost, seed: number) { this.random = new SeededRandom(seed); }
-  start(): void { this.alive = true; this.score = 0; this.hits = 0; this.gauges = [this.makeGauge('TEMP')]; }
+  start(): void { this.alive = true; this.score = 0; this.hits = 0; this.health = 100; this.gauges = this.host.mode === 'meltdown' ? [this.makeGauge('TEMP'), this.makeGauge('PRESS')] : [this.makeGauge('TEMP')]; }
   private makeGauge(name = this.random.pick(names)): Gauge {
     return { name, value: this.random.range(0.05, 0.3), velocity: this.random.next() < .5 ? 1 : -1, safe: this.random.range(.28, .72), width: .28, drift: this.random.range(-.25, .25) };
   }
@@ -25,16 +25,20 @@ class Reactor implements GameLogic {
       gauge.value += gauge.velocity * (0.42 + d * 0.62 + gauge.drift) * dt;
       if (gauge.value >= 1) { gauge.value = 1; gauge.velocity = -1; }
       if (gauge.value <= 0) { gauge.value = 0; gauge.velocity = 1; }
+      if (this.host.mode === 'meltdown' && Math.abs(gauge.value - gauge.safe) > gauge.width / 2) this.health -= dt * (9 + this.gauges.length * 2);
     }
+    if (this.host.mode === 'meltdown' && this.health <= 0) { this.alive = false; this.host.end(this.score, 'CORE FAILURE'); }
   }
   private stabilise(index: number): void {
     const gauge = this.gauges[index]; if (!gauge || !this.alive) return;
     const distance = Math.abs(gauge.value - gauge.safe);
-    if (distance > gauge.width / 2) { this.alive = false; this.host.end(this.score, gauge.value < gauge.safe ? 'LOW TRIP' : 'HIGH TRIP'); return; }
+    if (distance > gauge.width / 2 && this.host.mode !== 'meltdown') { this.alive = false; this.host.end(this.score, gauge.value < gauge.safe ? 'LOW TRIP' : 'HIGH TRIP'); return; }
+    if (distance > gauge.width / 2) { this.health = Math.max(0, this.health - 12); this.host.feedback('warning'); return; }
     const accuracy = 1 - distance / (gauge.width / 2);
     this.hits += 1; this.score += 100 + Math.floor(accuracy * 100) + Math.floor(this.hits * 4);
-    this.host.feedback(accuracy > .86 ? 'perfect' : 'success'); this.host.setScore(this.score);
-    const count = this.hits >= 7 ? 2 : 1;
+    if (accuracy > .86) this.host.markPerfect(); this.host.feedback(accuracy > .86 ? 'perfect' : 'success'); this.host.setScore(this.score);
+    if (this.host.mode === 'meltdown') this.health = Math.min(100, this.health + 9);
+    const count = this.host.mode === 'meltdown' ? Math.min(3, 2 + Math.floor(this.hits / 8)) : this.hits >= 7 ? 2 : 1;
     this.gauges = Array.from({ length: count }, (_, i) => {
       const next = this.makeGauge(names[(this.hits + i) % names.length]);
       next.width = Math.max(.105, .28 - this.hits * .009); return next;
@@ -42,7 +46,7 @@ class Reactor implements GameLogic {
   }
   render(ctx: CanvasRenderingContext2D): void {
     clearStage(ctx, this.host.width, this.host.height, '#ffbf69');
-    label(ctx, `STABILISATIONS ${this.hits}`, 18, 26);
+    label(ctx, this.host.mode === 'meltdown' ? `CORE ${Math.ceil(this.health)}% / STABLE ${this.hits}` : `STABILISATIONS ${this.hits}`, 18, 26);
     const areaH = Math.min(230, (this.host.height - 100) / this.gauges.length);
     this.gauges.forEach((gauge, index) => {
       const cy = this.host.height / 2 + (index - (this.gauges.length - 1) / 2) * areaH;

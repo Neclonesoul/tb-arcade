@@ -3,18 +3,22 @@ import BaseLayout from '@/layouts/BaseLayout.astro';
 import Launcher from '@/components/arcade/Launcher.svelte';
 import SettingsPanel from '@/components/ui/SettingsPanel.svelte';
 import PwaManager from '@/components/pwa/PwaManager.svelte';
+import DailyDashboard from '@/components/arcade/DailyDashboard.svelte';
+import { SITE } from '@/config';
 ---
 <BaseLayout>
   <div class="shell home">
     <section class="hero">
-      <div><p class="eyebrow">TB–GAME–001 / POCKET ARCADE</p><h1>SIX MICROGAMES<br /><em>FOR DEAD TIME.</em></h1></div>
-      <div class="hero-side"><p>Fast, local and deliberately small. Pick a machine and play.</p><div class="spec"><span>NO ACCOUNT</span><span>NO ADS</span><span>OFFLINE READY</span></div><SettingsPanel client:load /></div>
+      <div><p class="eyebrow">TB–GAME–001 / NETWORKED POCKET ARCADE</p><h1>SIX GAMES.<br /><em>ONE DAILY.</em></h1></div>
+      <div class="hero-side"><p>A pocket arcade that changes every day. Classic play remains local, fast and offline ready.</p><div class="spec"><span>NO ACCOUNT</span><span>NO ADS</span><span>OFFLINE READY</span></div><SettingsPanel client:load /></div>
     </section>
+    <DailyDashboard client:load />
+    <div class="section-label"><span>SIX GAMES</span><a href="/player/">PLAYER / PROGRESSION →</a></div>
     <Launcher client:load />
-    <section class="system-strip"><span>TOUCH FIRST</span><span>LOCAL SCORES</span><span>PORTRAIT OPTIMISED</span><span>V1.0.0</span></section>
+    <section class="system-strip"><span>TOUCH FIRST</span><span>LOCAL STATE PRIMARY</span><span>PORTRAIT OPTIMISED</span><span>V{SITE.version}</span></section>
     <PwaManager client:idle />
   </div>
 </BaseLayout>
 <style>
-  .home{padding-top:72px}.hero{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(220px,.45fr);gap:50px;align-items:end;margin-bottom:46px}.hero h1{margin:15px 0 0;font-size:clamp(2.9rem,8.5vw,6.8rem);line-height:.84;letter-spacing:-.078em}.hero h1 em{color:transparent;-webkit-text-stroke:1px rgba(237,242,240,.42);font-style:normal}.hero-side{padding-bottom:5px}.hero-side>p{margin:0 0 22px;color:var(--muted);font-size:.9rem;line-height:1.55}.spec{display:flex;flex-direction:column;align-items:flex-start;gap:6px;margin-bottom:6px}.spec span{padding:6px 8px;border:1px solid var(--line);color:#b9c1bf;font:700 .52rem/1 var(--mono);letter-spacing:.13em}.system-strip{display:flex;flex-wrap:wrap;justify-content:space-between;gap:15px;margin-top:20px;padding:17px 0;border-block:1px solid var(--line);color:var(--muted);font:650 .52rem/1 var(--mono);letter-spacing:.13em}@media(max-width:700px){.home{padding-top:48px}.hero{grid-template-columns:1fr;gap:28px;margin-bottom:34px}.hero-side{display:grid;grid-template-columns:1fr auto;gap:12px}.hero-side>p{grid-column:1/-1}.spec{margin:0}.hero h1{font-size:clamp(2.85rem,15vw,5rem)}.system-strip{justify-content:flex-start}}
+  .home{padding-top:72px}.hero{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(220px,.45fr);gap:50px;align-items:end;margin-bottom:46px}.hero h1{margin:15px 0 0;font-size:clamp(2.9rem,8.5vw,6.8rem);line-height:.84;letter-spacing:-.078em}.hero h1 em{color:transparent;-webkit-text-stroke:1px rgba(237,242,240,.42);font-style:normal}.hero-side{padding-bottom:5px}.hero-side>p{margin:0 0 22px;color:var(--muted);font-size:.9rem;line-height:1.55}.spec{display:flex;flex-direction:column;align-items:flex-start;gap:6px;margin-bottom:6px}.spec span{padding:6px 8px;border:1px solid var(--line);color:#b9c1bf;font:700 .52rem/1 var(--mono);letter-spacing:.13em}.section-label{display:flex;justify-content:space-between;margin:0 0 12px;color:var(--muted);font:700 .55rem var(--mono);letter-spacing:.13em}.section-label a{color:var(--signal);text-decoration:none}.system-strip{display:flex;flex-wrap:wrap;justify-content:space-between;gap:15px;margin-top:20px;padding:17px 0;border-block:1px solid var(--line);color:var(--muted);font:650 .52rem/1 var(--mono);letter-spacing:.13em}@media(max-width:700px){.home{padding-top:48px}.hero{grid-template-columns:1fr;gap:28px;margin-bottom:34px}.hero-side{display:grid;grid-template-columns:1fr auto;gap:12px}.hero-side>p{grid-column:1/-1}.spec{margin:0}.hero h1{font-size:clamp(2.85rem,15vw,5rem)}.system-strip{justify-content:flex-start}}
 </style>

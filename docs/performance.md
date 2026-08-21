@@ -1,23 +1,17 @@
 # Performance audit
 
-Measured from the production build on 21 August 2026. Values below are build output, not Lighthouse estimates.
+Measured from the clean v2.0.0 production build on 21 August 2026. These are build output sizes, not Lighthouse estimates.
 
-- Complete static `dist/`: 354,860 bytes across 47 files.
-- Precached files: 45; the two excluded files are the service worker itself and Cloudflare's `_headers` configuration.
+- Static `dist/`: 464,409 bytes across 66 files after build-only server modules are removed.
+- Precached assets: 64; the excluded files are `sw.js` and Cloudflare `_headers`.
 - Largest asset: `og/tb-arcade-og.png`, 84,861 bytes.
-- Largest JavaScript chunk: shared Svelte template runtime, 25.73 kB raw / 10.15 kB gzip.
-- Shared game shell: 13.37 kB raw / 5.08 kB gzip.
-- Individual game chunks: 2.53–3.29 kB raw / 1.12–1.46 kB gzip.
-- Main generated CSS bundle: 8.90 kB raw / 1.97 kB gzip.
-- Launcher HTML references launcher/settings/PWA islands and no game module chunk; game logic is dynamically loaded only on game routes.
-- Production source maps are disabled.
+- Largest JS chunk: Svelte template runtime, 26.53 kB raw / 10.44 kB gzip.
+- Shared game shell: 16.09 kB raw / 6.03 kB gzip.
+- Individual game chunks: 2.72–4.48 kB raw / 1.23–1.63 kB gzip.
+- Main CSS bundles: 11.20 kB / 2.38 kB gzip and 4.16 kB / 1.25 kB gzip.
+- Connected dashboard chunks are lazy islands; no game module is imported by the launcher.
+- Production source maps and server `.mjs` files are rejected by the audit.
 
-Reproduce the size audit after `npm run build`:
+V1 baseline was 354,860 bytes across 47 files, with 45 precached assets and 13.37 kB raw shared game shell. V2 adds 109,549 bytes total, including the 1.97 kB production QR, while preserving per-game lazy loading.
 
-```sh
-du -ah dist | sort -h | tail -20
-find dist -type f -printf '%s %p\n' | sort -n | tail
-rg -o '/_astro/[A-Za-z0-9._-]+' dist/index.html | sort -u
-```
-
-Run Lighthouse from desktop Chrome against the deployed HTTPS origin for installability, offline and main-thread measurements. Do not use a Termux-only Lighthouse result as a cross-device performance claim.
+Reproduce with `npm run qa`, `du -sb dist` and `find dist -type f -printf '%s %p\n' | sort -n | tail`. Run Lighthouse against deployed HTTPS in desktop Chrome; no Lighthouse score is claimed here.

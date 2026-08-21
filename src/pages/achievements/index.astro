@@ -1,0 +1,5 @@
+---
+import BaseLayout from '@/layouts/BaseLayout.astro'; import AchievementGrid from '@/components/arcade/AchievementGrid.svelte';
+---
+<BaseLayout title="Achievements — TB–ARCADE"><div class="shell catalogue"><p class="eyebrow">ARCADE / ACHIEVEMENTS</p><h1>MASTERY RECORD</h1><p>Meaningful runs, records, daily challenges and game mastery unlock ARC.</p><AchievementGrid client:load /></div></BaseLayout>
+<style>.catalogue{padding-top:72px}.catalogue h1{margin:14px 0;font-size:clamp(2.5rem,10vw,6rem);line-height:.9;letter-spacing:-.07em}.catalogue>p:not(.eyebrow){max-width:560px;margin:0 0 36px;color:var(--muted);line-height:1.6}</style>

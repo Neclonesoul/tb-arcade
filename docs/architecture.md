@@ -2,29 +2,33 @@
 
 ## Delivery model
 
-Astro produces static HTML and hashed assets in `dist/`. The launcher hydrates only three small Svelte islands: local game records, settings and PWA lifecycle UI. It does not import the game runtime. A game route hydrates the shared game shell, which dynamically imports the selected game module; Vite therefore emits each game as a separate chunk.
+Astro prerenders static HTML and hashed assets to `dist/`. The launcher does not import game modules. Each game route hydrates the shared `GameCanvas` shell and dynamically imports only the selected game. `worker/index.ts` runs first for `/api/*` and dated challenge rewrites; every other request is served by the static `ASSETS` binding.
+
+## Pure core and imperative shell
+
+`src/lib/v2/` contains serialisable values and pure transformations for challenge rotation, weekly normalisation, score validation, ranking, achievements, ARC, mastery, aliases, queue transitions and storage normalisation. It performs no D1, HTTP, LocalStorage, DOM, audio or Canvas work. `ArcadeStore`, the browser API client and Worker repository are the effectful edges.
 
 ## Sources of truth
 
-- `src/config.ts`: production URL and product name; it reads the package version.
-- `src/games/registry.ts`: game IDs, routes, launcher copy, scoring units and accents.
-- `package.json`: the release-version source of truth and dependency versions.
-- `src/lib/storage/store.ts`: `tb_arcade:v1` persisted schema.
+- `package.json`: application release version.
+- `src/games/registry.ts`: six game identities, metadata and game versions.
+- `src/lib/v2/rules.ts`: six advanced modes, limits and rules versions.
+- `src/lib/v2/achievements.ts`: bounded achievement definitions.
+- `src/lib/v2/progression.ts`: level and mastery thresholds.
+- `src/lib/storage/store.ts`: schema 2, migration and persistence boundary.
+- `migrations/`: authoritative D1 schema history.
 
-## Runtime
+## State model
 
-`GameRuntime` owns the animation frame, DPR-aware canvas transform, logical coordinate system, pointer and keyboard listeners, delta clamping, visibility pause, audio/haptic feedback, run timing and persistence. Games implement the small `GameLogic` contract and receive a `GameHost`; they cannot write storage or operate the page directly.
+Local schema 2 stores settings, opaque player identity, per-game records/history, ARC/level, unlocked achievement IDs, daily/weekly completions, per-week scores and queued submissions. Local state is authoritative for the personal experience; remote responses never replace local bests.
 
-The logical viewport is 360 units wide with a height derived from the real viewport and clamped from 540 to 760 units. Canvas backing resolution is capped at 2.5 device-pixel-ratio to remain sharp without unbounded GPU memory.
+Ranked configuration is `game + mode + seed + rulesVersion + gameVersion`. The runtime injects the seed and mode once. Classic mode stays a standalone path; the six engines inspect one bounded mode value only where behaviour differs.
 
 ## Failure boundaries
 
-- Missing Canvas 2D produces a human-readable screen.
-- Web Audio and vibration failures are ignored.
-- Invalid or unavailable local storage falls back to in-memory data.
-- A hidden document pauses the run and clamps the next frame delta.
-- Service-worker registration failure never blocks online play.
-
-## Future daily and leaderboard work
-
-Seed utilities already accept a date-derived deterministic seed. A future Cloudflare Worker may add `POST /api/score` with `{ game, score, dailySeed, alias, timestamp }`, but it must add validation, rate limiting, replay protection and moderation before public scores are trusted. V1 sends nothing over the network.
+- Worker or D1 outage: static arcade and local state continue.
+- Network loss: ranked result remains queued or expires into a visible terminal state.
+- LocalStorage failure/corruption: an ephemeral validated state is used.
+- duplicate run ID: server returns the existing accepted result.
+- background/sleep: runtime pauses and clamps resumed frame delta.
+- service-worker update: waits for explicit reload outside active gameplay.
