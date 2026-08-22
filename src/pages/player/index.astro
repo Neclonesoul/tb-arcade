@@ -1,0 +1,5 @@
+---
+import BaseLayout from '@/layouts/BaseLayout.astro'; import PlayerDashboard from '@/components/arcade/PlayerDashboard.svelte';
+---
+<BaseLayout title="Player — TB–ARCADE"><div class="shell player-page"><PlayerDashboard client:load /></div></BaseLayout>
+<style>.player-page{padding-top:64px;max-width:760px}</style>

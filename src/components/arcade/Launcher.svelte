@@ -3,7 +3,8 @@
   import { games, type GameId } from '@/games/registry';
   import { browserStore } from '@/lib/storage/store';
   let bests: Partial<Record<GameId, number | null>> = $state({});
-  onMount(() => { const store = browserStore(); bests = Object.fromEntries(games.map((game) => [game.id, store.record(game.id).best])); });
+  let mastery: Partial<Record<GameId, number>> = $state({});
+  onMount(() => { const store = browserStore(); bests = Object.fromEntries(games.map((game) => [game.id, store.record(game.id).best])); mastery = Object.fromEntries(games.map((game) => [game.id, store.record(game.id).mastery])); });
 </script>
 
 <div class="game-grid" aria-label="Six games">
@@ -12,7 +13,7 @@
       <div class="card-head"><span>{game.number}</span><span class="availability">READY</span></div>
       <div class="motif" aria-hidden="true"><i></i><i></i><i></i></div>
       <div class="card-copy"><h2>{game.title}</h2><p>{game.mechanic}</p></div>
-      <div class="card-foot"><div><small>BEST</small><strong>{bests[game.id] == null ? '—' : bests[game.id]?.toLocaleString()}</strong></div><span class="play">PLAY <b>→</b></span></div>
+      <div class="card-foot"><div><small>BEST · MASTERY {mastery[game.id] ?? 0}</small><strong>{bests[game.id] == null ? '—' : bests[game.id]?.toLocaleString()}</strong></div><span class="play">PLAY <b>→</b></span></div>
     </a>
   {/each}
 </div>

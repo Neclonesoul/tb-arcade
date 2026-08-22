@@ -2,7 +2,7 @@ import type { GameId } from '@/games/registry';
 import { Feedback } from '@/lib/audio/synth';
 import { browserStore, type ArcadeSettings } from '@/lib/storage/store';
 import { dailySeed, hashSeed } from './rng';
-import type { GameFactory, GameLogic, GamePhase, Point, RuntimeSnapshot } from './types';
+import type { GameFactory, GameLogic, GamePhase, GameRunOptions, Point, RuntimeSnapshot } from './types';
 
 type Listener = (snapshot: RuntimeSnapshot) => void;
 
@@ -19,6 +19,10 @@ export class GameRuntime {
   private phase: GamePhase = 'ready';
   private message = '';
   private newBest = false;
+  private completedRunId: string | null = null;
+  private rewards: RuntimeSnapshot['rewards'] = null;
+  private submission: RuntimeSnapshot['submission'] = null;
+  private perfects = 0;
   private listeners = new Set<Listener>();
   private abort = new AbortController();
   private logicalWidth = 360;
@@ -28,7 +32,8 @@ export class GameRuntime {
   constructor(
     private readonly canvas: HTMLCanvasElement,
     private readonly id: GameId,
-    private readonly factory: GameFactory
+    private readonly factory: GameFactory,
+    private readonly options: GameRunOptions = { mode: 'classic' }
   ) {
     const context = canvas.getContext('2d', { alpha: false });
     if (!context) throw new Error('Canvas 2D is unavailable');
@@ -45,16 +50,19 @@ export class GameRuntime {
   get settings(): ArcadeSettings { return { ...this.settingsValue }; }
 
   private createGame(): GameLogic {
-    const seed = dailySeed(this.id) ^ hashSeed(`${performance.now()}:${this.run++}`);
+    const seed = this.options.seed ? Number.parseInt(this.options.seed, 16) >>> 0 : dailySeed(this.id) ^ hashSeed(`${performance.now()}:${this.run++}`);
     const runtime = this;
     return this.factory({
       get width() { return runtime.logicalWidth; },
       get height() { return runtime.logicalHeight; },
       get reducedEffects() { return runtime.settingsValue.reducedEffects; },
+      get mode() { return runtime.options.mode; },
+      get elapsed() { return runtime.phase === 'playing' ? Math.max(0, performance.now() - runtime.startedAt) / 1000 : 0; },
       feedback: (kind) => this.feedbackEngine.trigger(kind),
       setScore: (score) => { this.score = Math.max(0, Math.floor(score)); this.emit(); },
-      end: (score, message) => this.end(score, message)
-    }, seed);
+      markPerfect: () => { this.perfects += 1; },
+      end: (score, message, outcome = 'fail') => this.end(score, message, outcome)
+    }, seed, this.options);
   }
 
   private bind(): void {
@@ -117,26 +125,34 @@ export class GameRuntime {
     this.frame = requestAnimationFrame(this.loop);
   };
 
-  private end(score: number, message: string): void {
+  private end(score: number, message: string, outcome: 'success' | 'fail'): void {
     if (this.phase !== 'playing') return;
     this.score = Math.max(0, Math.floor(score));
-    const result = this.store.finish(this.id, this.score, performance.now() - this.startedAt);
+    const durationMs = Math.max(0, performance.now() - this.startedAt);
+    const result = this.store.finish(this.id, this.score, durationMs, { mode: this.options.mode, perfects: this.perfects, ...(this.options.challengeId ? { challengeId: this.options.challengeId } : {}), ...(this.options.dailyId ? { dailyId: this.options.dailyId } : {}), ...(this.options.weeklyId ? { weeklyId: this.options.weeklyId } : {}) });
     this.newBest = result.newBest;
+    this.completedRunId = result.run.runId;
+    this.rewards = result.rewards;
+    if (this.options.ranked && this.options.seed && this.options.challengeId && this.options.expiresAt && this.options.gameVersion && this.options.rulesVersion) {
+      this.store.queue({ status: 'queued', attempts: 0, lastAttemptAt: null, payload: { runId: result.run.runId, game: this.id, mode: this.options.mode, score: this.score, durationMs: Math.floor(durationMs), seed: this.options.seed, challengeId: this.options.challengeId, gameVersion: this.options.gameVersion, rulesVersion: this.options.rulesVersion, createdAt: result.run.playedAt, expiresAt: this.options.expiresAt } });
+      this.submission = 'queued';
+    } else this.submission = 'local';
     this.message = message;
     this.phase = 'over';
-    this.feedbackEngine.trigger('fail');
+    this.feedbackEngine.trigger(outcome === 'success' ? 'success' : 'fail');
     this.emit();
   }
 
   private snapshot(): RuntimeSnapshot {
-    return { phase: this.phase, score: this.score, best: this.store.record(this.id).best, message: this.message, newBest: this.newBest };
+    const record = this.store.record(this.id); const best = this.options.mode === 'classic' ? record.best : record.modeBests[this.options.mode] ?? null;
+    return { phase: this.phase, score: this.score, best, message: this.message, newBest: this.newBest, mode: this.options.mode, runId: this.completedRunId, rewards: this.rewards, submission: this.submission };
   }
   private emit(): void { const value = this.snapshot(); this.listeners.forEach((listener) => listener(value)); }
   subscribe(listener: Listener): () => void { this.listeners.add(listener); listener(this.snapshot()); return () => this.listeners.delete(listener); }
 
   start(): void {
     this.game.destroy?.();
-    this.score = 0; this.message = ''; this.newBest = false;
+    this.score = 0; this.message = ''; this.newBest = false; this.completedRunId = null; this.rewards = null; this.submission = null; this.perfects = 0;
     this.game = this.createGame();
     this.game.start();
     this.phase = 'playing';

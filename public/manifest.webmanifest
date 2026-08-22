@@ -10,8 +10,8 @@
     { "src": "/icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
   ],
   "shortcuts": [
+    { "name": "DAILY", "short_name": "DAILY", "url": "/challenge/" },
     { "name": "VOID DROP", "url": "/games/void-drop/" },
-    { "name": "LANE/90", "url": "/games/lane-90/" },
-    { "name": "ORBIT", "url": "/games/orbit/" }
+    { "name": "SIGNAL", "url": "/games/signal/" }
   ]
 }

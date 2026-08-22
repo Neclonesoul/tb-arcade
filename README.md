@@ -1,88 +1,90 @@
 # TB–ARCADE
 
-Six tiny games. No account. No ads. Built for dead time.
+Six microgames for dead time. One deterministic challenge every day.
 
-TB–ARCADE is a portrait-first offline browser arcade for `games.tysonbarnes.co.uk`. It contains six complete Canvas 2D microgames behind a fast Astro launcher, with Svelte islands only where live client state is useful.
+TB–ARCADE v2 is a portrait-first, offline-first browser arcade for `games.tysonbarnes.co.uk`. Six Canvas 2D games remain fully local and instantly playable; connected daily and weekly challenges add anonymous global ranking without an account, ads, tracking or a gameplay dependency on the backend.
 
-## Games
+## Games and v2 modes
 
-| No. | Game | Control |
-| --- | --- | --- |
-| 01 | VOID DROP | Hold the left or right half; avoid the structure. |
-| 02 | REACTOR | Tap an instrument while its indicator is safe. |
-| 03 | SIGNAL | Watch and reproduce the transmission. |
-| 04 | STACK//01 | Tap to place the moving section. |
-| 05 | LANE/90 | Tap left or right to change lane. |
-| 06 | ORBIT | Tap to thrust and hold the safe orbital band. |
+| No. | Game      | Classic                 | Advanced                              |
+| --- | --------- | ----------------------- | ------------------------------------- |
+| 01  | VOID DROP | Endless descent         | DAILY DESCENT — fixed 60-second world |
+| 02  | REACTOR   | Precision stabilisation | MELTDOWN — simultaneous system health |
+| 03  | SIGNAL    | Growing memory sequence | BURST — rapid 90-second decoding      |
+| 04  | STACK//01 | Endless overlap tower   | PRECISION — exactly 25 blocks         |
+| 05  | LANE/90   | Endless road            | TIME TRIAL — fixed seeded route       |
+| 06  | ORBIT     | Maintain the safe band  | RENDEZVOUS — intersect three targets  |
 
-Every game supports touch, a desktop keyboard equivalent, local personal bests, pause on backgrounding, instant retry, synthesised sound and optional haptics.
+All modes support touch, keyboard equivalents, pause on backgrounding, instant retry, persistent local history, synthesised sound, optional haptics and reduced effects.
 
 ## Stack
 
-- Astro static output
-- Svelte islands
-- strict TypeScript
-- HTML5 Canvas 2D
-- Web Audio and optional vibration
-- versioned local storage
+- Astro static output and Svelte islands
+- strict TypeScript and Canvas 2D
+- deterministic injected random generation
+- versioned local state with v1 migration
+- Cloudflare Worker, D1 and static Assets binding
 - generated offline service worker
 - npm, Vitest and Wrangler
 
-No game engine, backend, account system, analytics script, remote font, CDN or runtime API is required.
-
-## Start
+## Develop and verify
 
 ```sh
 npm ci
 npm run dev
-```
-
-Production verification:
-
-```sh
 npm run qa
 ```
 
-That command type-checks the project, runs the automated tests and creates the deployable `dist/` directory. The build step then generates a versioned service worker containing the complete output manifest.
+`npm run qa` performs strict Astro/Svelte checking, unit and integration tests, a clean production build, service-worker generation and an output audit. Deployable static output is always `dist/`.
 
-## Deploy
-
-Git-connected Cloudflare builds should use:
-
-```text
-Build command: npm ci && npm run build
-Output directory: dist
-```
-
-Direct deployment from a supported Node environment:
+For local D1 migrations on a Wrangler-supported platform:
 
 ```sh
+npm run db:migrate:local
+```
+
+## Cloudflare
+
+`wrangler.jsonc` binds the already-generated `./dist` directory as `ASSETS`, runs the Worker first only for `/api/*` and stable `/challenge/*` routes, and binds D1 as `DB`. It never performs a second Astro build.
+
+Git-connected build command:
+
+```text
+npm ci && npm run qa
+```
+
+Direct deployment after the one-time D1 setup:
+
+```sh
+npm run db:migrate:remote
 npm run deploy
 ```
 
-`wrangler.jsonc` explicitly serves `./dist`, so Wrangler deploys the completed Astro output and does not start a second framework build.
+See [deployment](docs/deployment.md), [Termux](docs/termux.md), [API](docs/api.md), [QA](docs/qa.md), [security](docs/security.md) and [release](docs/release.md).
 
-See [Termux](docs/termux.md), [deployment](docs/deployment.md), [QA](docs/qa.md) and [release](docs/release.md) for the full handoff.
+The production QR asset for cards, stickers and print is [`public/qr-games-tysonbarnes.svg`](public/qr-games-tysonbarnes.svg). It encodes only `https://games.tysonbarnes.co.uk` at high error correction.
 
 ## Structure
 
 ```text
-src/components/       Launcher, game shell, settings and PWA islands
-src/games/            Typed registry and six independent game modules
-src/lib/game/         Runtime, input, timing, maths, RNG and difficulty
-src/lib/storage/      Versioned resilient local data
-src/lib/audio/        Original Web Audio feedback
-src/pages/            Static application routes
-public/               Manifest, icons, social image and web metadata
-scripts/              Build-time service-worker generation
-tests/                Pure shared-logic tests
-docs/                 Operations and architecture notes
+src/components/       Arcade, game-shell, profile, settings and PWA islands
+src/games/            Six classic engines plus six bounded advanced modes
+src/lib/game/         Runtime, input, timing, maths, RNG and feedback boundary
+src/lib/v2/           Pure challenge, ranking, validation, identity and progression core
+src/lib/storage/      Schema-2 local state and v1 migration
+worker/               HTTP shell, D1 adapter and connected service layer
+migrations/           Recorded D1 schema migrations
+public/               Manifest, icons, QR, social image and security headers
+tests/                Pure core and in-memory connected integration tests
+docs/                 Product, operations, privacy and release handoff
 ```
 
-## Offline behaviour
+## Privacy and offline behaviour
 
-The production build enumerates and precaches the complete `dist/` output. A new release installs beside the current cache and presents a restrained update action on the launcher; it does not interrupt an active run. Navigation falls back to cached pages and then `/offline/` when necessary.
+Classic gameplay never calls the network. Local identity, settings, history, achievements, ARC and mastery remain on the device. Ranked submissions contain only the anonymous identity credential, run ID, game/mode, score, duration, seed, challenge ID and compatible versions. Queued results survive offline use and retry idempotently before expiry.
+
+The production service worker precaches the application shell and all six games. API requests are never cached as game assets, and a new worker waits for the launcher’s explicit reload action.
 
 ## License
 
-Application source is released under the [MIT License](LICENSE). The TB–ARCADE name, brand identity and original art assets are © Tyson Barnes and are not granted as trademarks by the code license.
+Application source is [MIT licensed](LICENSE). The TB–ARCADE name, brand identity and original art assets are © Tyson Barnes and are not granted as trademarks by the code license.
