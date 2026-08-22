@@ -1,6 +1,7 @@
 import { generateDailyChallenge, generateWeeklyChallenge } from '@/lib/v2/challenges';
 import { validateAlias } from '@/lib/v2/identity';
 import type { PlayerIdentity, ScoreSubmission } from '@/lib/v2/model';
+import type { LeaderboardScope } from '@/lib/v2/ranking';
 import { parseSubmission, validateRankedScore, validateWeeklyScore } from '@/lib/v2/validation';
 import type { ArcadeRepository, PlayerRow } from './repository';
 
@@ -41,12 +42,16 @@ export async function bootstrap(repo: ArcadeRepository, now: string): Promise<{ 
   return { serverTime: now, daily, weekly, release };
 }
 
+function submissionScope(submission: Pick<ScoreSubmission, 'game' | 'mode' | 'challengeId' | 'gameVersion' | 'rulesVersion'>): LeaderboardScope {
+  return { game: submission.game, mode: submission.mode, challengeId: submission.challengeId, gameVersion: submission.gameVersion, rulesVersion: submission.rulesVersion };
+}
+
 export async function submitScore(repo: ArcadeRepository, player: PlayerRow, raw: unknown, now: string): Promise<ServiceResult<{ duplicate: boolean; rank: number | null; total: number }>> {
   const submission = parseSubmission(raw); if (!submission) return fail(400, 'MALFORMED_SCORE', 'Score submission is invalid.');
-  const duplicate = await repo.duplicate(submission.runId); if (duplicate) { const board = await repo.leaderboard(submission.game, submission.challengeId, player.internalId, 50); return { ok: true, value: { duplicate: true, rank: board.playerRank, total: board.total } }; }
+  const duplicate = await repo.duplicate(submission.runId); if (duplicate) { const board = await repo.leaderboard(submissionScope(duplicate), player.internalId, 50); return { ok: true, value: { duplicate: true, rank: board.playerRank, total: board.total } }; }
   const since = new Date(Date.parse(now) - 10 * 60_000).toISOString(); if (await repo.recentSubmissionCount(player.internalId, since) >= 60) return fail(429, 'RATE_LIMITED', 'Too many score submissions.');
   const validation = submission.challengeId.startsWith('weekly:') ? validateWeeklyScore(submission, generateWeeklyChallenge(now), now) : validateRankedScore(submission, generateDailyChallenge(now), now);
   if (!validation.valid) return fail(validation.code === 'CHALLENGE_EXPIRED' ? 409 : 422, validation.code ?? 'INVALID_SCORE', 'Score could not be accepted.');
-  await repo.insertScore(player, submission as ScoreSubmission, 'valid', now); const board = await repo.leaderboard(submission.game, submission.challengeId, player.internalId, 50);
+  await repo.insertScore(player, submission as ScoreSubmission, 'valid', now); const board = await repo.leaderboard(submissionScope(submission), player.internalId, 50);
   return { ok: true, value: { duplicate: false, rank: board.playerRank, total: board.total } };
 }

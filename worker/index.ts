@@ -1,4 +1,5 @@
 import { gameIds } from '@/games/registry';
+import { advancedModes } from '@/lib/v2/rules';
 import { D1ArcadeRepository } from './repository';
 import { authenticate, bootstrap, registerPlayer, setAlias, submitScore, type ServiceResult } from './service';
 import type { Env } from './types';
@@ -22,9 +23,9 @@ async function api(request: Request, env: Env): Promise<Response> {
     const leaderboard = url.pathname.match(new RegExp(`^${API}/leaderboards/([^/]+)(?:/(daily|weekly))?$`));
     if (request.method === 'GET' && leaderboard) {
       const game = leaderboard[1]!; if (!gameIds.includes(game as (typeof gameIds)[number])) return json({ error: { code: 'UNKNOWN_GAME', message: 'Game is unknown.' } }, 404);
-      const scope = leaderboard[2]; const challenge = scope === 'daily' ? (await bootstrap(repo, now)).daily.challengeId : scope === 'weekly' ? (await bootstrap(repo, now)).weekly.challengeId : null; const [playerId, credential] = authHeaders(request); let verifiedId: string | null = null;
+      const scope = leaderboard[2]; const connected = scope ? await bootstrap(repo, now) : null; const challengeId = scope === 'daily' ? connected!.daily.challengeId : scope === 'weekly' ? connected!.weekly.challengeId : null; const rules = advancedModes[game as (typeof gameIds)[number]]; const [playerId, credential] = authHeaders(request); let verifiedId: string | null = null;
       if (playerId && credential) { const auth = await authenticate(repo, playerId, credential); if (auth.ok) verifiedId = auth.value.internalId; }
-      return json(await repo.leaderboard(game, challenge, verifiedId, 50), 200, { 'cache-control': verifiedId ? 'private, no-store' : 'public, max-age=20, s-maxage=30' });
+      return json(await repo.leaderboard({ game: rules.game, mode: rules.id, challengeId, gameVersion: rules.gameVersion, rulesVersion: rules.rulesVersion }, verifiedId, 50), 200, { 'cache-control': verifiedId ? 'private, no-store' : 'public, max-age=20, s-maxage=30' });
     }
     const publicPlayer = url.pathname.match(new RegExp(`^${API}/player/([A-Z2-9]{3}-[A-Z2-9]{3})$`));
     if (request.method === 'GET' && publicPlayer) { const player = await repo.getPublicPlayer(publicPlayer[1]!); return player ? json(player) : json({ error: { code: 'PLAYER_NOT_FOUND', message: 'Player was not found.' } }, 404); }

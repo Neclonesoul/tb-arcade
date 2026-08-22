@@ -17,7 +17,7 @@ describe('official challenges', () => {
   it('builds stable Monday-to-Monday weekly challenges and normalises six games', () => {
     const week = generateWeeklyChallenge('2026-08-21T12:00:00Z');
     expect(week.startsAt).toBe('2026-08-17T00:00:00.000Z'); expect(week.endsAt).toBe('2026-08-24T00:00:00.000Z');
-    expect(normaliseWeeklyScore({ 'void-drop': 5000, reactor: 50, signal: 18, 'stack-01': 15000, 'lane-90': 800000, orbit: 25000 })).toBe(6000);
+    expect(normaliseWeeklyScore({ 'void-drop': 5000, reactor: 5000, signal: 18, 'stack-01': 15000, 'lane-90': 800000, orbit: 25000 })).toBe(6000);
   });
   it('validates each weekly game against its own fixed seed and rules', () => {
     const week = generateWeeklyChallenge('2026-08-21T12:00:00Z'); const game = 'signal' as const;

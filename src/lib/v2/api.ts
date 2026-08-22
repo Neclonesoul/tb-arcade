@@ -18,7 +18,8 @@ async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
 
 function auth(identity: PlayerIdentity): HeadersInit { return { 'x-player-id': identity.internalId, 'x-player-credential': identity.credential }; }
 export interface BootstrapPayload { serverTime: string; daily: import('./challenges').DailyChallenge; weekly: import('./challenges').WeeklyChallenge; release: { version: string; publishedAt: string; notes: string } | null }
-export interface LeaderboardPayload { entries: Array<{ publicId: string; alias: string | null; score: number; durationMs: number; createdAt: string }>; playerRank: number | null; playerScore: number | null; total: number }
+export interface LeaderboardScore { publicId: string; alias: string | null; score: number; durationMs: number; createdAt: string; rank: number }
+export interface LeaderboardPayload { entries: LeaderboardScore[]; worldBest: LeaderboardScore | null; playerRank: number | null; playerScore: number | null; total: number }
 
 export const arcadeApi = {
   bootstrap: (): Promise<BootstrapPayload> => request('/bootstrap'),

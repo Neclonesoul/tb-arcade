@@ -24,7 +24,7 @@ export interface WeeklyChallenge {
   week: string;
   games: readonly GameId[];
   seeds: Readonly<Record<GameId, string>>;
-  rulesVersion: 'arcade-six/1';
+  rulesVersion: 'arcade-six/2';
   gameVersion: '2.0.0';
   startsAt: string;
   endsAt: string;
@@ -52,12 +52,12 @@ function isoWeekId(start: Date): string {
 export function generateWeeklyChallenge(input: Date | string | number): WeeklyChallenge {
   const start = monday(input); const week = isoWeekId(start); const end = new Date(start.getTime() + 7 * DAY_MS);
   const seeds = Object.fromEntries(gameIds.map((game) => [game, seedFor(`weekly:${week}:${game}:${advancedModes[game].rulesVersion}`)])) as Record<GameId, string>;
-  return { challengeId: `weekly:${week}:arcade-six/1`, kind: 'weekly', week, games: gameIds, seeds, rulesVersion: 'arcade-six/1', gameVersion: '2.0.0', startsAt: start.toISOString(), endsAt: end.toISOString() };
+  return { challengeId: `weekly:${week}:arcade-six/2`, kind: 'weekly', week, games: gameIds, seeds, rulesVersion: 'arcade-six/2', gameVersion: '2.0.0', startsAt: start.toISOString(), endsAt: end.toISOString() };
 }
 
 export function challengeIsActive(challenge: Pick<DailyChallenge | WeeklyChallenge, 'startsAt' | 'endsAt'>, serverTime: string): boolean { const now = Date.parse(serverTime); return Number.isFinite(now) && now >= Date.parse(challenge.startsAt) && now < Date.parse(challenge.endsAt); }
 
-export const WEEKLY_TARGETS: Readonly<Record<GameId, number>> = { 'void-drop': 5000, reactor: 50, signal: 18, 'stack-01': 15_000, 'lane-90': 800_000, orbit: 25_000 };
+export const WEEKLY_TARGETS: Readonly<Record<GameId, number>> = { 'void-drop': 5000, reactor: 5000, signal: 18, 'stack-01': 15_000, 'lane-90': 800_000, orbit: 25_000 };
 export function normaliseWeeklyScore(scores: Partial<Record<GameId, number>>): number {
   return Math.round(gameIds.reduce((sum, game) => sum + Math.min(1000, Math.max(0, scores[game] ?? 0) / WEEKLY_TARGETS[game] * 1000), 0));
 }

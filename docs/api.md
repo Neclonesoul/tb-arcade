@@ -20,3 +20,5 @@ Base path: `/api/v1`. JSON errors use `{ "error": { "code", "message" } }`; stac
 Authenticated requests send `X-Player-Id` and `X-Player-Credential` over HTTPS. D1 stores only the SHA-256 credential hash. Requests are same-origin in production.
 
 The score envelope contains `runId`, `game`, `mode`, integer `score`, `durationMs`, `seed`, `challengeId`, `gameVersion`, `rulesVersion`, `createdAt` and `expiresAt`. The server regenerates the current challenge from UTC and rejects wrong seeds, versions, modes, expired challenges, impossible limits and excessive submission rates. This is proportional defence, not a claim of perfect browser anti-cheat.
+
+Leaderboard responses contain bounded ranked `entries`, explicit `worldBest`, authenticated `playerRank`/`playerScore`, and `total`. D1 selects one coherent best run per player and scopes every board by game, mode, game version, rules version and, for daily/weekly boards, challenge ID. An empty board returns `worldBest: null`; transport or D1 failure returns the standard service error instead.
