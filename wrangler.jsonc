@@ -16,4 +16,17 @@
 "preview_database_id": "29ef4fce-2fd2-4221-8506-9ec316d118a8",
 "migrations_dir": "./migrations"
 }]
+	"env": {
+    "preview": {
+      "name": "tb-arcade-preview",
+      "d1_databases": [
+        {
+          "binding": "DB",
+          "database_name": "tb-arcade-preview",
+          "database_id": "YOUR_PREVIEW_DATABASE_ID",
+          "migrations_dir": "./migrations"
+        }
+      ]
+    }
+  }
 }
