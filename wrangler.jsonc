@@ -23,7 +23,7 @@
         {
           "binding": "DB",
           "database_name": "tb-arcade-preview",
-          "database_id": "29ef4fce-2fd2-4221-8506",
+          "database_id": "29ef4fce-2fd2-4221-8506-9ec316d118a8",
           "migrations_dir": "./migrations"
         }
       ]
